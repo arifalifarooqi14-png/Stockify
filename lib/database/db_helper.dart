@@ -3,6 +3,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/product.dart';
 import '../models/customer.dart';
+import '../models/user.dart';
 
 /// A singleton helper class that manages SQLite database operations, including
 /// initialization, table creation, and CRUD operations.
@@ -68,6 +69,19 @@ class DatabaseHelper {
       )
     ''');
 
+    // 3. Users Table
+    await db.execute('''
+      CREATE TABLE users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        fullName $textType,
+        email $textType UNIQUE,
+        password $textType,
+        createdAt $textType
+      )
+    ''');
+
+
+
     // Seed initial mock data for immediate UI rendering and testing.
     await _seedData(db);
   }
@@ -117,6 +131,36 @@ class DatabaseHelper {
       'rack_location': 'Rack C-2',
       'description': 'Double-walled vacuum insulated bottle (1 Litre).'
     });
+  }
+
+  // ================= USERS & AUTH CRUD =================
+
+  Future<int> insertUser(User user) async {
+    final db = await instance.database;
+    return await db.insert('users', user.toMap());
+  }
+
+  Future<User?> authenticateUser(String email, String password) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'users',
+      where: 'email = ? AND password = ?',
+      whereArgs: [email, password],
+    );
+    if (result.isNotEmpty) {
+      return User.fromMap(result.first);
+    }
+    return null;
+  }
+
+  Future<bool> checkEmailExists(String email) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email],
+    );
+    return result.isNotEmpty;
   }
 
   // ================= PRODUCTS CRUD =================

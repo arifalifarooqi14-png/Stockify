@@ -39,6 +39,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         title: const Text('Product Details'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.point_of_sale),
+            onPressed: () => _showSellDialog(context, productProvider, product),
+            tooltip: 'Sell Product',
+          ),
+          IconButton(
             icon: const Icon(Icons.edit_outlined),
             onPressed: () {
               Navigator.of(context).push(
@@ -299,5 +304,81 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       default:
         return Icons.widgets_outlined;
     }
+  }
+
+  void _showSellDialog(BuildContext context, ProductProvider provider, product) {
+    final qtyController = TextEditingController(text: '1');
+    final formKey = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('Sell Product'),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Available Stock: ${product.quantity}'),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: qtyController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Quantity to Sell',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.isEmpty) return 'Enter quantity';
+                    final qty = int.tryParse(val);
+                    if (qty == null || qty <= 0) return 'Must be > 0';
+                    if (qty > product.quantity) return 'Not enough stock';
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                if (formKey.currentState!.validate()) {
+                  final qtyToSell = int.parse(qtyController.text);
+                  final totalAmount = qtyToSell * product.salePrice;
+                  
+                  final success = await provider.sellProduct(product.id!, qtyToSell);
+                  
+                  if (!context.mounted || !ctx.mounted) return;
+                  Navigator.of(ctx).pop();
+
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Sale Successful! Total: Rs. ${totalAmount.toStringAsFixed(2)}'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    setState(() {});
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Sale Failed.'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text('Confirm Sale'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

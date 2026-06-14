@@ -34,6 +34,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // Reload statistics
   Future<void> _refreshStats() async {
     await Provider.of<ProductProvider>(context, listen: false).fetchProducts();
+    if (!mounted) return;
     await Provider.of<CustomerProvider>(context, listen: false).fetchCustomers();
   }
 
@@ -80,27 +81,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Drawer Header
             UserAccountsDrawerHeader(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [theme.primaryColor, theme.colorScheme.secondary],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              currentAccountPicture: CircleAvatar(
-                backgroundColor: Colors.white.withOpacity(0.9),
-                child: Icon(
-                  Icons.person,
-                  color: theme.primaryColor,
-                  size: 38,
-                ),
+                color: theme.primaryColor,
               ),
               accountName: Text(
-                authProvider.userName,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                authProvider.userName.isNotEmpty ? authProvider.userName : 'Loading...',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
               ),
-              accountEmail: Text(
-                authProvider.userRole,
-                style: const TextStyle(color: Colors.white70),
+              accountEmail: Text(authProvider.userEmail),
+              currentAccountPicture: CircleAvatar(
+                backgroundColor: isDark ? Colors.grey[800] : Colors.white,
+                child: Text(
+                  authProvider.userName.isNotEmpty ? authProvider.userName[0].toUpperCase() : 'U',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: theme.primaryColor,
+                  ),
+                ),
               ),
             ),
             

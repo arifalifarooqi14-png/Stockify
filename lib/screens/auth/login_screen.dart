@@ -4,9 +4,10 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
 import '../dashboard/dashboard_screen.dart';
+import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -14,46 +15,49 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _rememberMe = true;
+  bool _rememberMe = false;
+  bool _isLoading = false;
 
   @override
   void dispose() {
-    _usernameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+  void _handleLogin() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        _isLoading = true;
+      });
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final success = await authProvider.login(
-      _usernameController.text,
-      _passwordController.text,
-      _rememberMe,
-    );
-
-    if (success && mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final success = await authProvider.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+        _rememberMe,
       );
-    } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.error_outline, color: Colors.white),
-              SizedBox(width: 12),
-              Text('Invalid Admin Username or Password!'),
-            ],
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      if (success) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        );
+      } else {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invalid email or password.'),
+            backgroundColor: Colors.red,
           ),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
+        );
+      }
     }
   }
 
@@ -66,157 +70,137 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Icon Header
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: theme.primaryColor.withOpacity(0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.lock_person_outlined,
-                    size: 54,
+            padding: const EdgeInsets.all(24.0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Logo/Icon
+                  Icon(
+                    Icons.inventory_2_rounded,
+                    size: 80,
                     color: theme.primaryColor,
                   ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Welcome Back',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
+                  const SizedBox(height: 24),
+                  
+                  // Welcome Text
+                  Text(
+                    'Welcome Back',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Log in to access your inventory portal',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark ? Colors.blueGrey[400] : Colors.blueGrey[600],
+                  const SizedBox(height: 8),
+                  Text(
+                    'Sign in to manage your inventory',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 36),
+                  const SizedBox(height: 40),
 
-                // Form Card
-                Card(
-                  elevation: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CustomTextField(
-                            label: 'Username',
-                            hint: 'Enter your admin username',
-                            prefixIcon: Icons.person_outline,
-                            controller: _usernameController,
-                            validator: (val) {
-                              if (val == null || val.trim().isEmpty) {
-                                return 'Username is required';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 20),
-                          CustomTextField(
-                            label: 'Password',
-                            hint: 'Enter your admin password',
-                            prefixIcon: Icons.lock_outlined,
-                            isPassword: true,
-                            controller: _passwordController,
-                            validator: (val) {
-                              if (val == null || val.isEmpty) {
-                                return 'Password is required';
-                              }
-                              if (val.length < 5) {
-                                return 'Password too short';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          // Remember me
-                          Row(
-                            children: [
-                              SizedBox(
-                                height: 24,
-                                width: 24,
-                                child: Checkbox(
-                                  value: _rememberMe,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      _rememberMe = val ?? true;
-                                    });
-                                  },
-                                  activeColor: theme.primaryColor,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                ),
+                  // Login Form
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        CustomTextField(
+                          controller: _emailController,
+                          label: 'Email Address',
+                          prefixIcon: Icons.email_outlined,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (value) =>
+                              value == null || value.isEmpty ? 'Please enter your email' : null,
+                        ),
+                        const SizedBox(height: 16),
+                        CustomTextField(
+                          controller: _passwordController,
+                          label: 'Password',
+                          prefixIcon: Icons.lock_outline,
+                          isPassword: true,
+                          validator: (value) =>
+                              value == null || value.isEmpty ? 'Please enter your password' : null,
+                        ),
+                        const SizedBox(height: 16),
+                        
+                        // Remember Me Checkbox
+                        Row(
+                          children: [
+                            SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: Checkbox(
+                                value: _rememberMe,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _rememberMe = value ?? false;
+                                  });
+                                },
+                                activeColor: theme.primaryColor,
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Remember login details',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark ? Colors.blueGrey[300] : Colors.blueGrey[700],
-                                  fontWeight: FontWeight.w500,
-                                ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Remember me',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: isDark ? Colors.grey[300] : Colors.grey[700],
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 28),
-                          // Submit
-                          Consumer<AuthProvider>(
-                            builder: (context, auth, _) {
-                              return CustomButton(
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        
+                        // Login Button
+                        _isLoading
+                            ? const Center(child: CircularProgressIndicator())
+                            : CustomButton(
                                 text: 'Sign In',
-                                icon: Icons.login_outlined,
-                                isLoading: auth.isLoading,
-                                onPressed: _submit,
-                              );
-                            },
-                          ),
-                        ],
-                      ),
+                                onPressed: _handleLogin,
+                                icon: Icons.login,
+                              ),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 30),
-                // Footer credentials tip (extremely helpful for application review!)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: theme.primaryColor.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: theme.primaryColor.withOpacity(0.15)),
-                  ),
-                  child: Row(
+                  
+                  const SizedBox(height: 24),
+                  
+                  // Sign Up Link
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.info_outline, color: theme.primaryColor, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
+                      Text(
+                        "Don't have an account? ",
+                        style: TextStyle(
+                          color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const SignUpScreen()),
+                          );
+                        },
                         child: Text(
-                          'Test Credentials: Use admin / admin123',
+                          'Sign Up',
                           style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? Colors.blueGrey[300] : Colors.blueGrey[700],
+                            fontWeight: FontWeight.bold,
+                            color: theme.primaryColor,
                           ),
                         ),
                       ),
                     ],
                   ),
-                )
-              ],
+                ],
+              ),
             ),
           ),
         ),

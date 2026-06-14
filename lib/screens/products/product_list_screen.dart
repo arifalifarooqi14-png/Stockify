@@ -48,7 +48,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
             onPressed: () async {
               Navigator.of(ctx).pop();
               final success = await Provider.of<ProductProvider>(context, listen: false).removeProduct(id);
-              if (success && mounted) {
+              if (success && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Product deleted successfully!')),
                 );

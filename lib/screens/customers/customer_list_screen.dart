@@ -117,7 +117,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                       success = await provider.addCustomer(newCust);
                     }
 
-                    if (success && mounted) {
+                    if (success && context.mounted && ctx.mounted) {
                       Navigator.of(ctx).pop();
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -153,7 +153,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
             onPressed: () async {
               Navigator.of(ctx).pop();
               final success = await Provider.of<CustomerProvider>(context, listen: false).removeCustomer(id);
-              if (success && mounted) {
+              if (success && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Customer profile deleted.')),
                 );

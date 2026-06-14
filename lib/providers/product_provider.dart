@@ -131,4 +131,43 @@ class ProductProvider with ChangeNotifier {
       return null;
     }
   }
+
+  // ================= SELL PRODUCT =================
+
+  /// Sells a product, deducting its quantity and updating the database.
+  Future<bool> sellProduct(int productId, int quantityToSell) async {
+    final productIndex = _products.indexWhere((p) => p.id == productId);
+    if (productIndex == -1) return false;
+
+    final product = _products[productIndex];
+
+    if (quantityToSell <= 0 || quantityToSell > product.quantity) {
+      return false; // Invalid quantity
+    }
+
+    // Calculate new quantity
+    final newQuantity = product.quantity - quantityToSell;
+
+    // Create updated product
+    final updatedProduct = Product(
+      id: product.id,
+      name: product.name,
+      barcode: product.barcode,
+      category: product.category,
+      purchasePrice: product.purchasePrice,
+      salePrice: product.salePrice,
+      quantity: newQuantity,
+      rackLocation: product.rackLocation,
+      description: product.description,
+    );
+
+    // Save to DB
+    final dbHelper = DatabaseHelper.instance;
+    await dbHelper.updateProduct(updatedProduct);
+
+    // Update state
+    await fetchProducts();
+    
+    return true;
+  }
 }
